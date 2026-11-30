@@ -10,8 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import com.jclopez.radiant.devtools.cli.presentation.ScanPresentation
+import com.jclopez.radiant.devtools.cli.presentation.text.TextStyle
+import com.jclopez.radiant.devtools.cli.scan.presentation.ScanReportTextRenderer
 
-class ScanReportRendererTest {
+class ScanReportTextRendererTest {
+
+    private fun render(report: ScanReport): String =
+        ScanReportTextRenderer.render(ScanPresentation(report), details = true, style = TextStyle(160))
 
     @Test
     fun `global summary uses the report soul count and shows informational total`() {
@@ -22,16 +28,16 @@ class ScanReportRendererTest {
             souls = listOf(soul(1), soul(2), soul(3), soul(4)),
         )
 
-        val output = ScanReportRenderer.render(report)
+        val output = render(report)
 
-        assertContains(output, "Souls: 3/108")
-        assertFalse(output.contains("Souls: 4/108"))
-        assertContains(output, "Diagnostics: none")
+        assertContains(output, "Almas: 3/108")
+        assertFalse(output.contains("Almas: 4/108"))
+        assertContains(output, "Diagnósticos: ninguno")
     }
 
     @Test
     fun `filtered summary uses only the map count`() {
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(
                 mapId = 7,
                 mapName = "Map Seven",
@@ -46,7 +52,7 @@ class ScanReportRendererTest {
 
     @Test
     fun `filtered zero souls uses the known map name`() {
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(mapId = 7, mapName = "Map Seven", soulCount = 0, souls = emptyList())
         )
 
@@ -56,7 +62,7 @@ class ScanReportRendererTest {
 
     @Test
     fun `filtered zero souls without a map name uses the exact fallback`() {
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(mapId = 999, mapName = null, soulCount = 0, souls = emptyList())
         )
 
@@ -66,7 +72,7 @@ class ScanReportRendererTest {
 
     @Test
     fun `renders every soul occurrence with its prepared source details`() {
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(
                 mapId = null,
                 mapName = null,
@@ -78,26 +84,26 @@ class ScanReportRendererTest {
             )
         )
 
-        assertContains(output, "stage=stg_a1f3")
-        assertContains(output, "stage=stg_b2e7")
-        assertContains(output, "requires=[surf]")
-        assertContains(output, "requires=[cut]")
-        assertContains(output, "notes=First note")
-        assertContains(output, "notes=Second note")
-        assertContains(output, "map=1 (Map 1)")
-        assertContains(output, "event=7 (Event 7)")
-        assertContains(output, "page=0")
-        assertContains(output, "page=1")
-        assertContains(output, "command=4")
-        assertContains(output, "coordinates=10,11")
-        assertContains(output, "kind=event")
+        assertContains(output, "Tramo: stg_a1f3")
+        assertContains(output, "Tramo: stg_b2e7")
+        assertContains(output, "Requiere: surf")
+        assertContains(output, "Requiere: cut")
+        assertContains(output, "Nota: First note")
+        assertContains(output, "Nota: Second note")
+        assertContains(output, "Mapa: Map 1 (1)")
+        assertContains(output, "Evento: Event 7 (7)")
+        assertContains(output, "Página: 0")
+        assertContains(output, "Página: 1")
+        assertContains(output, "Índice de comando: 4")
+        assertContains(output, "Coordenadas: 10, 11")
+        assertContains(output, "Tipo: event")
         assertContains(output, "script_command")
     }
 
     @Test
     fun `renders nullable source metadata without crashing`() {
         val nullableSource = source(1).copy(kind = null, command = null)
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(
                 mapId = null,
                 mapName = null,
@@ -108,8 +114,9 @@ class ScanReportRendererTest {
             )
         )
 
-        assertContains(output, "kind=null")
-        assertContains(output, "command=4 (null)")
+        assertFalse(output.contains("null"))
+        assertFalse(output.contains("Tipo:"))
+        assertContains(output, "Índice de comando: 4")
     }
 
     @Test
@@ -119,7 +126,7 @@ class ScanReportRendererTest {
             source(mapId = 1, eventId = 7, pageIndex = 1),
             source(mapId = 1, eventId = 7, pageIndex = 2),
         )
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(
                 mapId = null,
                 mapName = null,
@@ -139,14 +146,14 @@ class ScanReportRendererTest {
 
         assertContains(output, "[duplicate_soul_event]")
         sources.forEach { related ->
-            assertContains(output, "page=${related.pageIndex}")
+            assertContains(output, "Página: ${related.pageIndex}")
         }
         assertFalse(output.contains("source=unknown"))
     }
 
     @Test
     fun `preserves source-less and ordinary diagnostic source rendering`() {
-        val output = ScanReportRenderer.render(
+        val output = render(
             report(
                 mapId = null,
                 mapName = null,
@@ -169,8 +176,16 @@ class ScanReportRendererTest {
             )
         )
 
-        assertContains(output, "[missing_source] No source at source=unknown")
-        assertContains(output, "[scanner_warning] Located warning at map=3, event=9, page=4, command=4, coordinates=10,11")
+        assertContains(output, "[missing_source]")
+        assertContains(output, "No source")
+        assertContains(output, "Ubicación no disponible")
+        assertContains(output, "[scanner_warning]")
+        assertContains(output, "Located warning")
+        assertContains(output, "Mapa: Map 3 (3)")
+        assertContains(output, "Evento: Event 9 (9)")
+        assertContains(output, "Página: 4")
+        assertContains(output, "Índice de comando: 4")
+        assertContains(output, "Coordenadas: 10, 11")
     }
 
     private fun report(

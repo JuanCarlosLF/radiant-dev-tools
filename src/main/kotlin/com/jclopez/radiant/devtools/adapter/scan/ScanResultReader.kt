@@ -1,4 +1,4 @@
-package com.jclopez.radiant.devtools.adapter.scanner
+package com.jclopez.radiant.devtools.adapter.scan
 
 import com.jclopez.radiant.devtools.contract.scanner.ScanResults
 import kotlinx.serialization.json.Json

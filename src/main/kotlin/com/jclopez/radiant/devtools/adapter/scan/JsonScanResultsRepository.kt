@@ -1,6 +1,5 @@
 package com.jclopez.radiant.devtools.adapter.scan
 
-import com.jclopez.radiant.devtools.adapter.scanner.ScanResultReader
 import com.jclopez.radiant.devtools.application.scan.ScanResultsRepository
 import com.jclopez.radiant.devtools.application.scan.ScanResultsNotFound
 import com.jclopez.radiant.devtools.contract.scanner.ScanResults
