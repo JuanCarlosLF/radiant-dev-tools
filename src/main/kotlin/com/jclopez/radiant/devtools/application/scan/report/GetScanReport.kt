@@ -22,6 +22,10 @@ class GetScanReport(
                     eventId = finding.source.eventId,
                     x = finding.source.x,
                     y = finding.source.y,
+                    requires = finding.requires,
+                    notes = finding.notes,
+                    tags = finding.tags,
+                    source = finding.source,
                 )
             }
         val souls = results.souls
@@ -111,6 +115,10 @@ data class ScanReport(
         val eventId: Int,
         val x: Int,
         val y: Int,
+        val requires: List<String>,
+        val notes: String,
+        val tags: List<String>,
+        val source: Source,
     )
 
     data class Soul(

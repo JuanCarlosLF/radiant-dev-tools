@@ -1,4 +1,4 @@
-package com.jclopez.radiant.devtools.adapter.pbs
+package com.jclopez.radiant.devtools.adapter.items
 
 import java.nio.file.Files
 import kotlin.io.path.readBytes

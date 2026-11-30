@@ -1,6 +1,7 @@
 package com.jclopez.radiant.devtools.cli
 
 import java.io.PrintStream
+import com.jclopez.radiant.devtools.cli.help.HelpTextRenderer
 
 class CliApplication(
     commands: List<CliCommand>,
@@ -42,11 +43,6 @@ class CliApplication(
     }
 
     private fun printHelp(stream: PrintStream = stdout) {
-        stream.println("Usage: <command> [options]")
-        stream.println("Commands:")
-        commandsByName.values.forEach { command ->
-            stream.println("  ${command.usage}")
-        }
-        stream.println("Use --help for this help.")
+        stream.println(HelpTextRenderer.render(commandsByName.values.map { it.spec }))
     }
 }

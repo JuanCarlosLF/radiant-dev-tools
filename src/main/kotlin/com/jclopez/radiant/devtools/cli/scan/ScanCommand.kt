@@ -1,12 +1,14 @@
 package com.jclopez.radiant.devtools.cli.scan
 
-import com.jclopez.radiant.devtools.adapter.scanner.UnsupportedScanSchemaException
-import com.jclopez.radiant.devtools.application.scan.MapId
+import com.jclopez.radiant.devtools.adapter.scan.UnsupportedScanSchemaException
 import com.jclopez.radiant.devtools.application.scan.ScanResultsNotFound
 import com.jclopez.radiant.devtools.application.scan.report.GetScanReport
-import com.jclopez.radiant.devtools.application.scan.report.ScanReport
 import com.jclopez.radiant.devtools.contract.scanner.ScanStatus
 import com.jclopez.radiant.devtools.cli.CliCommand
+import com.jclopez.radiant.devtools.cli.arguments.ArgumentParser
+import com.jclopez.radiant.devtools.cli.arguments.UsageException
+import com.jclopez.radiant.devtools.cli.presentation.PrepareScanPresentation
+import com.jclopez.radiant.devtools.cli.scan.presentation.ScanReportTextRenderer
 import java.io.IOException
 import java.io.PrintStream
 import kotlinx.serialization.SerializationException
@@ -15,13 +17,13 @@ class ScanCommand(
     private val getScanReport: GetScanReport,
     private val stdout: PrintStream,
     private val stderr: PrintStream,
+    private val preparePresentation: PrepareScanPresentation,
 ) : CliCommand {
-    override val name = "scan"
-    override val usage = "scan [--map <positive integer>]"
+    override val spec = ScanCommandSpec.command
 
     override suspend fun execute(args: List<String>): Int {
-        val mapId = try {
-            parseArguments(args)
+        val arguments = try {
+            ArgumentParser.parse(spec, args)
         } catch (error: UsageException) {
             stderr.println("Usage error: ${error.message}")
             stderr.println("Usage: $usage")
@@ -29,7 +31,7 @@ class ScanCommand(
         }
 
         val report = try {
-            getScanReport(mapId)
+            getScanReport(arguments[ScanCommandSpec.map])
         } catch (error: ScanResultsNotFound) {
             stderr.println("No se ha encontrado el resultado del escaneo \"${error.path}\"")
             stderr.println()
@@ -47,24 +49,12 @@ class ScanCommand(
             return 1
         }
 
-        stdout.println(ScanReportRenderer.render(report))
+        val presentation = preparePresentation(report)
+        stdout.println(ScanReportTextRenderer.render(
+            presentation,
+            details = arguments[ScanCommandSpec.details] ?: false,
+        ))
         return if (report.status == ScanStatus.FAILED) 1 else 0
     }
 
-    private fun parseArguments(args: List<String>): MapId? {
-        if (args.isEmpty()) return null
-        if (args.size != 2 || args[0] != "--map") {
-            throw UsageException("expected at most one '--map <positive integer>' option")
-        }
-
-        val value = args[1].toIntOrNull()
-            ?: throw UsageException("map ID must be a positive integer")
-        return try {
-            MapId(value)
-        } catch (error: IllegalArgumentException) {
-            throw UsageException("map ID must be a positive integer")
-        }
-    }
-
-    private class UsageException(message: String) : RuntimeException(message)
 }

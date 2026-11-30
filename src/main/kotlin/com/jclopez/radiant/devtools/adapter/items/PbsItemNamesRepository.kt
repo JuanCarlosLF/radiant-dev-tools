@@ -1,4 +1,4 @@
-package com.jclopez.radiant.devtools.adapter.pbs
+package com.jclopez.radiant.devtools.adapter.items
 
 import com.jclopez.radiant.devtools.application.items.ItemNamesRepository
 import java.nio.file.Files
